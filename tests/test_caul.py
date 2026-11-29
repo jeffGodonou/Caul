@@ -155,7 +155,7 @@ class StarterCommandTests(unittest.TestCase):
                 unittest.mock.call(
                     "Caul is ready. Say hello, or say goodbye to stop."
                 ),
-                unittest.mock.call("Goodbye!"),
+                unittest.mock.call("Goodbye! See you soon..."),
             ],
         )
 
@@ -220,7 +220,7 @@ class StarterCommandTests(unittest.TestCase):
 
     def test_goodbye_stops_the_loop(self):
         self.assertFalse(respond("goodbye", speaker=self.speaker))
-        self.speaker.assert_called_once_with("Goodbye!")
+        self.speaker.assert_called_once_with("Goodbye! See you soon...")
 
     def test_open_calculator_runs_allowlisted_app(self):
         launcher = Mock()
