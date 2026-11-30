@@ -112,7 +112,7 @@ def respond(
         return True
 
     if normalized in {"start a document", "start document", "create a document", 
-                      "create document", "create a note", "note this", "make a note"}:
+                      "create document", "note this"}:
         launch = app_launcher if app_launcher is not None else subprocess.Popen
         try:
             launch(["notepad.exe"])
