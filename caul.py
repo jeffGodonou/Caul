@@ -50,7 +50,7 @@ def listen(settings=None):
 
 def respond(
     command,
-    speaker=speak,
+    speaker=None,
     clock=None,
     browser=None,
     app_launcher=None,
@@ -59,6 +59,7 @@ def respond(
     alert_manager=None,
 ):
     """Handle supported commands and return False when asked to exit."""
+    speaker = speaker if speaker is not None else speak  # looked up at call time
     return _respond(
         command,
         speaker=speaker,
