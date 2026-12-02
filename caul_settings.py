@@ -7,19 +7,22 @@ from dataclasses import dataclass
 from typing import Optional
 
 
-MODEL_FOLDER_NAME = "vosk-model-small-en-us-0.15"
+MODEL_FOLDER_NAME = {
+    "en": "vosk-model-small-en-us-0.15",
+    "fr": "vosk-model-small-fr-0.22"
+}  
 
-
-def _default_model_path():
+def _default_model_path(language="en"):
     """Locate the Vosk model beside the module or in the installed data folder."""
+    folder = MODEL_FOLDER_NAME[language]
     beside_module = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "models", MODEL_FOLDER_NAME
+        os.path.dirname(os.path.abspath(__file__)), "models", folder
     )
     if os.path.isdir(beside_module):
         return beside_module
     # Installed builds may keep the model in the user's writable data directory.
     data_root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(data_root, "Caul", "models", MODEL_FOLDER_NAME)
+    return os.path.join(data_root, "Caul", "models", folder)
 
 
 DEFAULT_VOSK_MODEL = _default_model_path()
@@ -64,6 +67,10 @@ def load_settings(environ=None):
     if not isinstance(log_level, int):
         raise ValueError("CAUL_LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR, or CRITICAL.")
 
+    language = environ.get("CAUL_LANGUAGE", "en").strip().lower()
+    if language not in MODEL_FOLDER_NAME:
+        raise ValueError("CAUL_LANGUAGE must be one of: " + ", ".join(MODEL_FOLDER_NAME) + ".")
+
     return Settings(
         microphone_device=microphone_device,
         listen_timeout=positive_number("CAUL_LISTEN_TIMEOUT", 5, float),
@@ -71,4 +78,6 @@ def load_settings(environ=None):
         sample_rate=positive_number("CAUL_SAMPLE_RATE", 16000, int),
         log_level=log_level,
         vosk_model=environ.get("CAUL_VOSK_MODEL", DEFAULT_VOSK_MODEL),
+        language=language,
+        vosk_model=environ.get("CAUL_VOSK_MODEL", _default_model_path(language))
     )
