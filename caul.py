@@ -57,6 +57,7 @@ def respond(
     random_choice=random.choice,
     listener=None,
     alert_manager=None,
+    language=None,
 ):
     """Handle supported commands and return False when asked to exit."""
     speaker = speaker if speaker is not None else speak  # looked up at call time
@@ -75,16 +76,18 @@ def respond(
         calendars=CALENDARS,
         calendar_aliases=CALENDAR_ALIASES,
         alert_manager=alert_manager or _active_alert_manager,
+        language=language or getattr(speak, "_language", "en"),
     )
 
 
 def main(settings=None, alert_manager=None):
-    set_voice_language(settings.language)
     global _active_alert_manager
     previous_alert_manager = _active_alert_manager
     try:
         settings = settings or load_settings()
-        alert_manager = alert_manager or AlertManager(speak)
+        set_voice_language(settings.language)
+        alert_manager = alert_manager or AlertManager(speak, language=settings.language)
+        alert_manager.language = settings.language
         _active_alert_manager = alert_manager
         alert_manager.check_due()
         logging.basicConfig(
