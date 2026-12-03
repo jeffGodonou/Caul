@@ -36,6 +36,7 @@ class Settings:
     sample_rate: int = 16000
     log_level: int = logging.WARNING
     vosk_model: str = DEFAULT_VOSK_MODEL
+    language: str = "en"
 
 
 def load_settings(environ=None):
@@ -77,7 +78,6 @@ def load_settings(environ=None):
         phrase_time_limit=positive_number("CAUL_PHRASE_TIME_LIMIT", 8, float),
         sample_rate=positive_number("CAUL_SAMPLE_RATE", 16000, int),
         log_level=log_level,
-        vosk_model=environ.get("CAUL_VOSK_MODEL", DEFAULT_VOSK_MODEL),
         language=language,
         vosk_model=environ.get("CAUL_VOSK_MODEL", _default_model_path(language))
     )
