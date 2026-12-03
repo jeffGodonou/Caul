@@ -7,7 +7,7 @@ import sys
 
 # Keep these imports available from ``caul`` for existing callers and tests.
 from caul_alerts import AlertManager
-from caul_audio import MicrophoneError, _recognize, _record, speak
+from caul_audio import MicrophoneError, _recognize, _record, speak, set_voice_language
 from caul_calendar import (
     CALENDARS,
     CALENDAR_ALIASES,
@@ -79,6 +79,7 @@ def respond(
 
 
 def main(settings=None, alert_manager=None):
+    set_voice_language(settings.language)
     global _active_alert_manager
     previous_alert_manager = _active_alert_manager
     try:

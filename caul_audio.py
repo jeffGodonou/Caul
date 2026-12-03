@@ -13,6 +13,23 @@ class MicrophoneError(OSError):
     """A microphone device could not be opened or read."""
 
 
+_VOICE_HINTS = {"en": ("english", "en-us", "en-gb"), "fr": ("french", "fr-fr", "fr_fr", "hortense", "paul")}
+
+def set_voice_language(language):
+    speak._language = language
+    engine = getattr(speak, "_engine", None)
+    if engine is not None:
+        _apply_voice(engine, language)
+
+def _apply_voice(engine, language):
+    hints = _VOICE_HINTS.get(language, ())
+    for voice in engine.getProperty("voices"):
+        label = (voice.id + " " + voice.name).lower()
+        if any(hint in label for hint in hints):
+            engine.setProperty("voice", voice.id)
+            return
+    logger.warning("No %s text-to-speech voice found; using the default.", language)
+
 def speak(text):
     """Say text through the computer's local text-to-speech voice."""
     try:
@@ -23,6 +40,7 @@ def speak(text):
     engine = getattr(speak, "_engine", None)
     if engine is None:
         engine = pyttsx3.init()
+        _apply_voice(engine, getattr(speak, "_language", "en"))
         speak._engine = engine
     print("Caul:", text)
     engine.say(text)
