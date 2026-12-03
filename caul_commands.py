@@ -21,6 +21,101 @@ from caul_math import _format_number, calculate
 
 logger = logging.getLogger("caul")
 
+STRING = {
+    "en": {
+        "goodbye_long": "Goodbye! See you soon...",
+        "goodbye": "Goodbye!",
+        "greeting": "Hello! I'm Caul. Say goodbye when you want me to stop.",
+        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
+        "time": "The current time is {time}.",
+        "ask_weather_location": "Tell me which location you want the weather for.",
+        "ask_search_query": "Tell me what you'd like me to search for.",
+        "ask_note": "What would you like the note to say? You can say cancel to stop.",
+        "no_note": "I didn't receive a note. Note creation cancelled.",
+        "cancel_note": "Note creation cancelled.",
+        "write_note_error": "I couldn't write the note. Please check the available storage.",
+        "open_notepad_error_path": "I couldn't open Notepad. Your temporary note is at {path}.",
+        "open_note": "Opening your temporary note in Notepad. Use Save As to keep it.",
+        "open_notepad_error": "I couldn't open Notepad. Please check that it is installed.",
+        "blank_document": "Opening a blank document in Notepad.",
+        "ask_calculation": "Tell me what you'd like me to calculate.",
+        "calculation_error": "I can only calculate basic arithmetic, such as 2 plus 2.",
+        "answer": "The answer is {answer}.",
+        "ask_move": "Choose rock, paper, or scissors.",
+        "invalid_move": "That is not a valid move. Choose rock, paper, or scissors.",
+        "tie": "It's a tie.",
+        "you_win": "You win!",
+        "i_win": "I win!",
+        "game_result": "You chose {move}. I chose {computer_move}. {outcome}",
+        "searching": "Searching {service} for {query}.",
+        "checking_weather": "Checking the weather in {location}.",
+        "ask_song": "What song would you like me to play?",
+        "playing_song": "Playing {song} on Spotify.",
+        "ask_calendar": "Which calendar would you like to open: Google or Outlook?",
+        "no_calendar": "No calendar selected. Say open calendar to try again.",
+        "cancel_calendar": "Calendar opening cancelled.",
+        "invalid_calendar": "I can open Google or Outlook Calendar. Say open calendar to try again.",
+        "open_error": "I couldn't open {label}. Please check your browser.",
+        "opening": "Opening {label}.",
+        "unsupported_app": "I can only open Calculator, Notepad, Google, or YouTube.",
+        "unknown_command": "I don't know that command. Say help to hear what I can do.",
+        "calendar_google": "Google Calendar",
+        "calendar_outlook": "Outlook Calendar",
+        "calculator": "Calculator",
+        "notepad": "Notepad",
+        "google": "Google",
+        "youtube": "YouTube",
+    },
+    "fr": {
+        "goodbye_long": "Au revoir ! À bientôt...",
+        "goodbye": "Au revoir !",
+        "greeting": "Bonjour ! Je suis Caul. Dites au revoir pour arrêter.",
+        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux, rechercher sur Google ou YouTube, consulter la météo, jouer de la musique, programmer des alertes et des minuteurs, créer des notes et des documents, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
+        "time": "Il est actuellement {time}.",
+        "ask_weather_location": "Pour quelle ville souhaitez-vous connaître la météo ?",
+        "ask_search_query": "Que souhaitez-vous rechercher ?",
+        "ask_note": "Que doit contenir la note ? Dites annuler pour arrêter.",
+        "no_note": "Je n'ai pas reçu de note. Création de la note annulée.",
+        "cancel_note": "Création de la note annulée.",
+        "write_note_error": "Impossible d'écrire la note. Vérifiez l'espace de stockage disponible.",
+        "open_notepad_error_path": "Impossible d'ouvrir le Bloc-notes. Votre note temporaire se trouve ici : {path}.",
+        "open_note": "Ouverture de votre note temporaire dans le Bloc-notes. Utilisez Enregistrer sous pour la conserver.",
+        "open_notepad_error": "Impossible d'ouvrir le Bloc-notes. Vérifiez qu'il est installé.",
+        "blank_document": "Ouverture d'un document vierge dans le Bloc-notes.",
+        "ask_calculation": "Que souhaitez-vous que je calcule ?",
+        "calculation_error": "Je peux uniquement effectuer des calculs simples, par exemple 2 plus 2.",
+        "answer": "Le résultat est {answer}.",
+        "ask_move": "Choisissez pierre, feuille ou ciseaux.",
+        "invalid_move": "Ce choix n'est pas valide. Choisissez pierre, feuille ou ciseaux.",
+        "tie": "Égalité.",
+        "you_win": "Vous avez gagné !",
+        "i_win": "J'ai gagné !",
+        "game_result": "Vous avez choisi {move}. J'ai choisi {computer_move}. {outcome}",
+        "searching": "Recherche de {query} sur {service}.",
+        "checking_weather": "Consultation de la météo à {location}.",
+        "ask_song": "Quelle chanson souhaitez-vous écouter ?",
+        "playing_song": "Lecture de {song} sur Spotify.",
+        "ask_calendar": "Quel calendrier souhaitez-vous ouvrir : Google ou Outlook ?",
+        "no_calendar": "Aucun calendrier sélectionné. Dites ouvrir le calendrier pour réessayer.",
+        "cancel_calendar": "Ouverture du calendrier annulée.",
+        "invalid_calendar": "Je peux ouvrir Google Agenda ou Outlook. Dites ouvrir le calendrier pour réessayer.",
+        "open_error": "Impossible d'ouvrir {label}. Vérifiez votre navigateur.",
+        "opening": "Ouverture de {label}.",
+        "unsupported_app": "Je peux uniquement ouvrir la Calculatrice, le Bloc-notes, Google ou YouTube.",
+        "unknown_command": "Je ne connais pas cette commande. Dites aide pour connaître les commandes disponibles.",
+        "calendar_google": "Google Agenda",
+        "calendar_outlook": "Calendrier Outlook",
+        "calculator": "Calculatrice",
+        "notepad": "Bloc-notes",
+        "google": "Google",
+        "youtube": "YouTube",
+    },
+}
+
+
+def _reply(key, language="en", **values):
+    return STRING.get(language, STRING["en"])[key].format(**values)
+
 
 def respond(
     command,
@@ -37,6 +132,7 @@ def respond(
     calendars=CALENDARS,
     calendar_aliases=CALENDAR_ALIASES,
     alert_manager=None,
+    language="en",
 ):
     """Handle supported commands and return False when asked to exit."""
     command = (command or "").strip()
@@ -44,23 +140,20 @@ def respond(
 
     # Handle exact short phrases before prefix-based command matching.
     if normalized in {"quit", "exit", "goodbye"}:
-        speaker("Goodbye! See you soon...")
+        speaker(_reply("goodbye_long", language))
         return False
     if normalized in {"hello", "hi", "hey"}:
-        speaker("Hello! I'm Caul. Say goodbye when you want me to stop.")
+        speaker(_reply("greeting", language))
         return True
     if normalized in {"help", "what can you do"}:
-        speaker("I can greet you, tell you the time, calculate basic arithmetic, " \
-        "play rock-paper-scissors, search Google or YouTube, check the weather, " \
-        "play music, set alerts and timers, create notes and documents, prepare calendar events, " \
-        "open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.")
+        speaker(_reply("help", language))
         return True
     if normalized in {"time", "what time is it"}:
         current_time = (clock or datetime.now)().strftime("%I:%M %p").lstrip("0")
-        speaker("The current time is " + current_time + ".")
+        speaker(_reply("time", language, time=current_time))
         return True
     if normalized in {"weather", "what's the weather", "what is the weather"}:
-        speaker("Tell me which location you want the weather for.")
+        speaker(_reply("ask_weather_location", language))
         return True
     if normalized in {
         "search for",
@@ -68,21 +161,21 @@ def respond(
         "search youtube for",
         "youtube search for",
     }:
-        speaker("Tell me what you'd like me to search for.")
+        speaker(_reply("ask_search_query", language))
         return True
 
     if normalized in {"create a note", "create note", "make a note", "take a note"}:
-        speaker("What would you like the note to say? You can say cancel to stop.")
+        speaker(_reply("ask_note", language))
         note = listener()
         if not note or not note.strip():
-            speaker("I didn't receive a note. Note creation cancelled.")
+            speaker(_reply("no_note", language))
             return True
         note = note.strip()
         if note.lower() == "cancel":
-            speaker("Note creation cancelled.")
+            speaker(_reply("cancel_note", language))
             return True
         if note.lower() in {"quit", "exit", "goodbye"}:
-            speaker("Goodbye!")
+            speaker(_reply("goodbye", language))
             return False
         note_path = None
         try:
@@ -99,16 +192,16 @@ def respond(
                     os.remove(note_path)
                 except OSError:
                     logger.exception("Could not remove incomplete temporary note.")
-            speaker("I couldn't write the note. Please check the available storage.")
+            speaker(_reply("write_note_error", language))
             return True
         launch = app_launcher if app_launcher is not None else subprocess.Popen
         try:
             launch(["notepad.exe", note_path])
         except OSError:
             logger.exception("Could not open the temporary note in Notepad.")
-            speaker("I couldn't open Notepad. Your temporary note is at " + note_path + ".")
+            speaker(_reply("open_notepad_error_path", language, path=note_path))
             return True
-        speaker("Opening your temporary note in Notepad. Use Save As to keep it.")
+        speaker(_reply("open_note", language))
         return True
 
     if normalized in {"start a document", "start document", "create a document", 
@@ -118,21 +211,24 @@ def respond(
             launch(["notepad.exe"])
         except OSError:
             logger.exception("Could not open a document in Notepad.")
-            speaker("I couldn't open Notepad. Please check that it is installed.")
+            speaker(_reply("open_notepad_error", language))
             return True
-        speaker("Opening a blank document in Notepad.")
+        speaker(_reply("blank_document", language))
         return True
 
     alert_request = _alert_request(command)
     if alert_request is not None:
         if alert_manager is None:
-            alert_manager = AlertManager(speaker)
+            alert_manager = AlertManager(speaker, language=language)
+        else:
+            alert_manager.language = language
         return handle_alert_request(
             alert_request,
             alert_manager,
             speaker,
             listener,
             (clock or datetime.now)(),
+            language,
         )
 
     # Calendar phrases overlap with ordinary wording, so recognize them first.
@@ -140,6 +236,7 @@ def respond(
     if event_request is not None:
         return prepare_event(
             event_request, speaker, listener, browser, (clock or datetime.now)(),
+            language,
         )
 
     calculation = command
@@ -154,36 +251,43 @@ def respond(
         calculation != command or normalized.startswith(("calculate", "what is", "what's"))
     ):
         if not calculation:
-            speaker("Tell me what you'd like me to calculate.")
+            speaker(_reply("ask_calculation", language))
             return True
         try:
             result = calculate_function(calculation)
         except (SyntaxError, ValueError, TypeError, ZeroDivisionError):
-            speaker("I can only calculate basic arithmetic, such as 2 plus 2.")
+            speaker(_reply("calculation_error", language))
             return True
-        speaker("The answer is " + format_number(result) + ".")
+        speaker(_reply("answer", language, answer=format_number(result)))
         return True
 
     if normalized.startswith("rock paper scissors"):
         move = normalized[len("rock paper scissors"):].strip()
         if not move:
-            speaker("Choose rock, paper, or scissors.")
+            speaker(_reply("ask_move", language))
             return True
         if move not in {"rock", "paper", "scissors"}:
-            speaker("That is not a valid move. Choose rock, paper, or scissors.")
+            speaker(_reply("invalid_move", language))
             return True
         computer_move = random_choice(["rock", "paper", "scissors"])
         if move == computer_move:
-            outcome = "It's a tie."
+            outcome = _reply("tie", language)
         elif (move, computer_move) in {
             ("rock", "scissors"),
             ("paper", "rock"),
             ("scissors", "paper"),
         }:
-            outcome = "You win!"
+            outcome = _reply("you_win", language)
         else:
-            outcome = "I win!"
-        speaker("You chose " + move + ". I chose " + computer_move + ". " + outcome)
+            outcome = _reply("i_win", language)
+        if language == "fr":
+            move_names = {"rock": "pierre", "paper": "feuille", "scissors": "ciseaux"}
+            move = move_names[move]
+            computer_move = move_names[computer_move]
+        speaker(_reply(
+            "game_result", language, move=move,
+            computer_move=computer_move, outcome=outcome,
+        ))
         return True
     search_prefixes = (
         ("search youtube for ", "youtube"),
@@ -195,7 +299,7 @@ def respond(
         if normalized.startswith(prefix):
             query = command[len(prefix):].strip()
             if not query:
-                speaker("Tell me what you'd like me to search for.")
+                speaker(_reply("ask_search_query", language))
                 return True
             if service == "youtube":
                 url = "https://www.youtube.com/results?" + urlencode({"search_query": query})
@@ -204,7 +308,7 @@ def respond(
             open_url = browser if browser is not None else webbrowser.open
             open_url(url)
             service_name = "YouTube" if service == "youtube" else "Google"
-            speaker("Searching " + service_name + " for " + query + ".")
+            speaker(_reply("searching", language, service=service_name, query=query))
             return True
 
     weather_prefixes = (
@@ -216,46 +320,47 @@ def respond(
         if normalized.startswith(prefix):
             location = command[len(prefix):].strip()
             if not location:
-                speaker("Tell me which location you want the weather for.")
+                speaker(_reply("ask_weather_location", language))
                 return True
             open_url = browser if browser is not None else webbrowser.open
             open_url("https://www.google.com/search?" + urlencode({"q": "weather " + location}))
-            speaker("Checking the weather in " + location + ".")
+            speaker(_reply("checking_weather", language, location=location))
             return True
 
     if normalized.startswith("play "):
         song = command[len("play "):].strip()
         if not song:
-            speaker("What song would you like me to play?")
+            speaker(_reply("ask_song", language))
             return True
         open_url = browser if browser is not None else webbrowser.open
         open_url("https://open.spotify.com/search/" + quote(song, safe=""))
-        speaker("Playing " + song + " on Spotify.")
+        speaker(_reply("playing_song", language, song=song))
         return True
 
     if normalized == "open calendar":
-        speaker("Which calendar would you like to open: Google or Outlook?")
+        speaker(_reply("ask_calendar", language))
         choice = listener()
         if not choice or not choice.strip():
-            speaker("No calendar selected. Say open calendar to try again.")
+            speaker(_reply("no_calendar", language))
             return True
         choice = choice.strip().lower()
         if choice in {"quit", "exit", "goodbye"}:
-            speaker("Goodbye!")
+            speaker(_reply("goodbye", language))
             return False
         if choice == "cancel":
-            speaker("Calendar opening cancelled.")
+            speaker(_reply("cancel_calendar", language))
             return True
         service = calendar_aliases.get(choice)
         if service is None:
-            speaker("I can open Google or Outlook Calendar. Say open calendar to try again.")
+            speaker(_reply("invalid_calendar", language))
             return True
         label, url = calendars[service]
+        label = STRING.get(language, STRING["en"])["calendar_" + service]
         open_url = browser if browser is not None else webbrowser.open
         if open_url(url) is False:
-            speaker("I couldn't open " + label + ". Please check your browser.")
+            speaker(_reply("open_error", language, label=label))
             return True
-        speaker("Opening " + label + ".")
+        speaker(_reply("opening", language, label=label))
         return True
 
     if normalized.startswith("open "):
@@ -270,23 +375,21 @@ def respond(
             "youtube": "https://www.youtube.com/",
         }
         labels = {
-            "calculator": "Calculator",
-            "notepad": "Notepad",
-            "google": "Google",
-            "youtube": "YouTube",
+            target: STRING.get(language, STRING["en"])[target]
+            for target in ("calculator", "notepad", "google", "youtube")
         }
         if target in apps:
             launch = app_launcher if app_launcher is not None else subprocess.Popen
             launch(apps[target])
-            speaker("Opening " + labels[target] + ".")
+            speaker(_reply("opening", language, label=labels[target]))
             return True
         if target in websites:
             open_url = browser if browser is not None else webbrowser.open
             open_url(websites[target])
-            speaker("Opening " + labels[target] + ".")
+            speaker(_reply("opening", language, label=labels[target]))
             return True
-        speaker("I can only open Calculator, Notepad, Google, or YouTube.")
+        speaker(_reply("unsupported_app", language))
         return True
     if command:
-        speaker("I don't know that command. Say help to hear what I can do.")
+        speaker(_reply("unknown_command", language))
     return True
