@@ -13,6 +13,63 @@ from caul_calendar import _calendar_date, _calendar_time, _spoken_number
 
 logger = logging.getLogger("caul")
 
+STRING = {
+    "en": {
+        "alert_due": "Your alert is due.",
+        "timer_finished": "Your timer is finished.",
+        "no_answer": "I didn't receive an answer. Cancelled.",
+        "cancelled": "Cancelled.",
+        "goodbye": "Goodbye!",
+        "unrecognized": "I couldn't understand that. Please try again or say cancel.",
+        "save_timer_error": "I couldn't save the timer. Please check the available storage.",
+        "timer_started": "Timer started for {duration}.",
+        "ask_timer": "How long should the timer run? Say a duration such as 10 minutes.",
+        "unrecognized_time": "I couldn't understand the time. Please include AM or PM.",
+        "ask_alert_time": "What time should I alert you? Please include AM or PM.",
+        "unrecognized_date": "I couldn't understand the date.",
+        "ask_alert_date": "What date should I set it for? Say today, tomorrow or a date with the year.",
+        "passed_time": "That time has already passed.",
+        "ask_future_date": "What date should I set it for? Say tomorrow or a date with the year.",
+        "save_alert_error": "I couldn't save the alert. Please check the available storage.",
+        "alert_set": "Alert set for {date}.",
+        "hour": "hour",
+        "hours": "hours",
+        "minute": "minute",
+        "minutes": "minutes",
+        "second": "second",
+        "seconds": "seconds",
+    },
+    "fr": {
+        "alert_due": "Votre alerte est arrivée à échéance.",
+        "timer_finished": "Votre minuteur est terminé.",
+        "no_answer": "Je n'ai pas reçu de réponse. Opération annulée.",
+        "cancelled": "Opération annulée.",
+        "goodbye": "Au revoir !",
+        "unrecognized": "Je n'ai pas compris. Réessayez ou dites annuler.",
+        "save_timer_error": "Impossible d'enregistrer le minuteur. Vérifiez l'espace de stockage disponible.",
+        "timer_started": "Minuteur démarré pour {duration}.",
+        "ask_timer": "Combien de temps doit durer le minuteur ? Dites une durée, par exemple 10 minutes.",
+        "unrecognized_time": "Je n'ai pas compris l'heure. Précisez AM ou PM.",
+        "ask_alert_time": "À quelle heure souhaitez-vous recevoir l'alerte ? Précisez AM ou PM.",
+        "unrecognized_date": "Je n'ai pas compris la date.",
+        "ask_alert_date": "Pour quelle date ? Dites aujourd'hui, demain ou une date avec l'année.",
+        "passed_time": "Cette heure est déjà passée.",
+        "ask_future_date": "Pour quelle date ? Dites demain ou une date avec l'année.",
+        "save_alert_error": "Impossible d'enregistrer l'alerte. Vérifiez l'espace de stockage disponible.",
+        "alert_set": "Alerte programmée pour {date}.",
+        "hour": "heure",
+        "hours": "heures",
+        "minute": "minute",
+        "minutes": "minutes",
+        "second": "seconde",
+        "seconds": "secondes",
+    },
+}
+
+
+def _reply(key, language="en", **values):
+    return STRING.get(language, STRING["en"])[key].format(**values)
+
 
 def _default_alert_path():
     data_root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
@@ -32,9 +89,10 @@ def _as_local(value):
 class AlertManager:
     """Keep scheduled deadlines on disk and notify once when each is due."""
 
-    def __init__(self, speaker, path=None):
+    def __init__(self, speaker, path=None, language="en"):
         self.speaker = speaker
         self.path = path or _default_alert_path()
+        self.language = language
         self._items = self._load()
 
     def _load(self):
@@ -122,7 +180,8 @@ class AlertManager:
             raise
 
         for item in due:
-            message = "Your alert is due." if item["kind"] == "alert" else "Your timer is finished."
+            key = "alert_due" if item["kind"] == "alert" else "timer_finished"
+            message = _reply(key, self.language)
             self.speaker(message)
         return True
 
@@ -203,16 +262,21 @@ def _alert_time_and_date(text, now):
     return target, parsed_date, parsed_time, date_text is not None
 
 
-def _format_duration(seconds):
+def _format_duration(seconds, language="en"):
+    strings = STRING.get(language, STRING["en"])
     parts = []
     for unit_seconds, unit_name in ((3600, "hour"), (60, "minute"), (1, "second")):
         amount, seconds = divmod(seconds, unit_seconds)
         if amount:
-            parts.append(str(amount) + " " + unit_name + ("s" if amount != 1 else ""))
+            if amount == 1:
+                localized_unit = strings[unit_name]
+            else:
+                localized_unit = strings[unit_name + "s"]
+            parts.append(str(amount) + " " + localized_unit)
     return " ".join(parts)
 
 
-def handle_alert_request(request, manager, speaker, listener, now=None):
+def handle_alert_request(request, manager, speaker, listener, now=None, language="en"):
     """Prompt for missing details, then persist an alert or timer."""
     kind, value = request
     current_time = now or datetime.now().astimezone()
@@ -222,25 +286,25 @@ def handle_alert_request(request, manager, speaker, listener, now=None):
             speaker(prompt)
             answer = listener()
             if not answer or not answer.strip():
-                speaker("I didn't receive an answer. Cancelled.")
+                speaker(_reply("no_answer", language))
                 return None, True
             answer = answer.strip()
-            if answer.lower() == "cancel":
-                speaker("Cancelled.")
+            if answer.lower() in {"cancel", "annuler"}:
+                speaker(_reply("cancelled", language))
                 return None, True
-            if answer.lower() in {"quit", "exit", "goodbye"}:
-                speaker("Goodbye!")
+            if answer.lower() in {"quit", "exit", "goodbye", "au revoir"}:
+                speaker(_reply("goodbye", language))
                 return None, False
             result = parse(answer)
             if result is not None:
                 return result, True
-            speaker("I couldn't understand that. Please try again or say cancel.")
+            speaker(_reply("unrecognized", language))
 
     if kind == "timer":
         seconds = _timer_seconds(value) if value else None
         if seconds is None:
             seconds, keep_going = ask(
-                "How long should the timer run? Say a duration such as 10 minutes.",
+                _reply("ask_timer", language),
                 _timer_seconds,
             )
             if seconds is None:
@@ -249,9 +313,12 @@ def handle_alert_request(request, manager, speaker, listener, now=None):
             manager.schedule_timer(seconds, current_time)
         except (OSError, OverflowError, ValueError):
             logger.exception("Could not save timer.")
-            speaker("I couldn't save the timer. Please check the available storage.")
+            speaker(_reply("save_timer_error", language))
             return True
-        speaker("Timer started for " + _format_duration(seconds) + ".")
+        speaker(_reply(
+            "timer_started", language,
+            duration=_format_duration(seconds, language),
+        ))
         return True
 
     if value:
@@ -261,18 +328,18 @@ def handle_alert_request(request, manager, speaker, listener, now=None):
 
     if parsed_time is None:
         if value:
-            speaker("I couldn't understand the time. Please include AM or PM.")
+            speaker(_reply("unrecognized_time", language))
         parsed_time, keep_going = ask(
-            "What time should I alert you? Please include AM or PM.",
+            _reply("ask_alert_time", language),
             _calendar_time,
         )
         if parsed_time is None:
             return keep_going
 
     if has_date and parsed_date is None:
-        speaker("I couldn't understand the date.")
+        speaker(_reply("unrecognized_date", language))
         parsed_date, keep_going = ask(
-            "What date should I set it for? Say today, tomorrow or a date with the year.",
+            _reply("ask_alert_date", language),
             lambda answer: _calendar_date(answer, current_time),
         )
         if parsed_date is None:
@@ -283,9 +350,9 @@ def handle_alert_request(request, manager, speaker, listener, now=None):
         target = datetime.combine(event_date, parsed_time).astimezone()
 
     while _as_utc(target) <= _as_utc(current_time):
-        speaker("That time has already passed.")
+        speaker(_reply("passed_time", language))
         date_text, keep_going = ask(
-            "What date should I set it for? Say tomorrow or a date with the year.",
+            _reply("ask_future_date", language),
             lambda answer: _calendar_date(answer, current_time),
         )
         if date_text is None:
@@ -296,7 +363,17 @@ def handle_alert_request(request, manager, speaker, listener, now=None):
         manager.schedule_alert(target, current_time)
     except (OSError, OverflowError, ValueError):
         logger.exception("Could not save alert.")
-        speaker("I couldn't save the alert. Please check the available storage.")
+        speaker(_reply("save_alert_error", language))
         return True
-    speaker("Alert set for " + target.strftime("%B %d at %I:%M %p").lstrip("0") + ".")
+    if language == "fr":
+        months = (
+            "janvier", "février", "mars", "avril", "mai", "juin",
+            "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+        )
+        date = "{} {} à {}".format(
+            target.day, months[target.month - 1], target.strftime("%H:%M"),
+        )
+    else:
+        date = target.strftime("%B %d at %I:%M %p").lstrip("0")
+    speaker(_reply("alert_set", language, date=date))
     return True
