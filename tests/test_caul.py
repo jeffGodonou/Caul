@@ -15,6 +15,7 @@ from caul import (
     _default_model_path,
     _recognize,
     _record,
+    _spoken_number,
     calculate,
     load_settings,
     listen,
@@ -29,6 +30,25 @@ class StarterCommandTests(unittest.TestCase):
 
     def test_settings_use_safe_defaults(self):
         self.assertEqual(load_settings({}), Settings())
+
+    def test_spoken_number_parses_french_cardinals_and_ordinals(self):
+        examples = {
+            "zéro": 0,
+            "seize": 16,
+            "dix-sept": 17,
+            "vingt et un": 21,
+            "soixante et onze": 71,
+            "quatre-vingt-un": 81,
+            "quatre-vingt-dix-neuf": 99,
+            "premier": 1,
+            "première": 1,
+            "deuxième": 2,
+            "dix-septième": 17,
+            "trentième": 30,
+        }
+        for phrase, expected in examples.items():
+            with self.subTest(phrase=phrase):
+                self.assertEqual(_spoken_number(phrase), expected)
 
     def test_settings_read_microphone_and_audio_options(self):
         settings = load_settings(
