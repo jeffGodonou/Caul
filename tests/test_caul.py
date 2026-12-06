@@ -73,6 +73,14 @@ class StarterCommandTests(unittest.TestCase):
             ),
         )
 
+    def test_settings_use_french_model_for_french_language(self):
+        settings = load_settings({"CAUL_LANGUAGE": "fr"})
+
+        self.assertEqual(settings.language, "fr")
+        self.assertTrue(settings.vosk_model.endswith(
+            os.path.join("models", "vosk-model-small-fr-0.22")
+        ))
+
     def test_settings_reject_invalid_values(self):
         for name, value in (
             ("CAUL_MICROPHONE_DEVICE", "default"),

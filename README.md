@@ -12,6 +12,8 @@ only used when a command opens a web page.
 
 - **Offline speech recognition** — your voice is never sent to a cloud service
 - **Local text-to-speech** — answers through the built-in Windows voice
+- **English and French** — select the language and matching Vosk model with
+  `CAUL_LANGUAGE`
 - **Voice commands** — time, arithmetic, rock-paper-scissors, Google/YouTube
   search, weather lookup, Spotify search, alerts and timers, notes, preparing calendar
   events, and opening Google or Outlook Calendar and other
@@ -43,12 +45,20 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Download the speech model (about 40 MB) into the `models` folder:
+Download the English model (about 40 MB) into the `models` folder:
 
 ```powershell
 curl.exe -L -o "$env:TEMP\vosk-model.zip" "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
 Expand-Archive "$env:TEMP\vosk-model.zip" models
 Remove-Item "$env:TEMP\vosk-model.zip"
+```
+
+For French speech recognition, download the French model as well:
+
+```powershell
+curl.exe -L -o "$env:TEMP\vosk-model-fr.zip" "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip"
+Expand-Archive "$env:TEMP\vosk-model-fr.zip" models
+Remove-Item "$env:TEMP\vosk-model-fr.zip"
 ```
 
 Then start Caul:
@@ -80,6 +90,18 @@ Start Caul, wait for "Caul is ready", then speak. Say **"goodbye"** (or
 | "set a meeting with Seb tomorrow at 4 PM" | Asks for missing details and opens an event draft |
 | "session work for tomorrow from 4 PM to 6 PM" | Opens an event draft after you choose a calendar |
 | "open calculator" / "open notepad" / "open google" / "open youtube" | Opens the app or site |
+
+Caul defaults to English. To use French, set `CAUL_LANGUAGE` before starting
+Caul, and ensure the French Windows voice and Vosk model are available:
+
+```powershell
+$env:CAUL_LANGUAGE = "fr"
+.\.venv\Scripts\caul.exe
+```
+
+French commands include **"bonjour"**, **"aide"**, **"quelle heure est-il"**,
+**"ouvre le calendrier"**, **"cherche YouTube pour …"**, and **"au revoir"**.
+Set `CAUL_LANGUAGE` back to `en` or remove it to use English again.
 
 After saying "open calendar", say "Google" or "Outlook" when prompted.
 Say "cancel" to return without opening a calendar. If Caul does not hear or
@@ -119,7 +141,12 @@ variables (set in PowerShell before starting):
 | `CAUL_PHRASE_TIME_LIMIT` | `8` | Maximum seconds recorded per phrase |
 | `CAUL_SAMPLE_RATE` | `16000` | Microphone sample rate in Hz |
 | `CAUL_LOG_LEVEL` | `WARNING` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL` |
-| `CAUL_VOSK_MODEL` | bundled / `models/…` | Path to a Vosk speech model |
+| `CAUL_LANGUAGE` | `en` | Speech and response language: `en` or `fr` |
+| `CAUL_VOSK_MODEL` | language's bundled model | Path to a Vosk speech model |
+
+The default English model is `vosk-model-small-en-us-0.15`. The French model
+is `vosk-model-small-fr-0.22`. Setting `CAUL_LANGUAGE=fr` selects the French
+model automatically unless `CAUL_VOSK_MODEL` explicitly provides another path.
 
 To pick a specific microphone, list devices and set its number:
 
@@ -161,6 +188,7 @@ To build the standalone executable yourself:
 .\.venv\Scripts\python.exe -m pip install pyinstaller
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --name caul `
   --add-data "models/vosk-model-small-en-us-0.15;models/vosk-model-small-en-us-0.15" `
+  --add-data "models/vosk-model-small-fr-0.22;models/vosk-model-small-fr-0.22" `
   --collect-all vosk --collect-all sounddevice --collect-all pyttsx3 --collect-all comtypes `
   caul.py
 ```
