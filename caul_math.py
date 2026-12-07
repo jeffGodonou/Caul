@@ -112,7 +112,11 @@ def _replace_spoken_numbers(expression):
             number = _spoken_number(phrase)
             if number is not None:
                 result.append(str(number))
-                index += count * 2 - 1
+                index += max(
+                    position + 1
+                    for position, token in enumerate(words[:count])
+                    if token[:1].isalpha()
+                )
                 converted = True
                 break
         if not converted:
@@ -153,13 +157,19 @@ def _convert_units(expression):
 def _normalize_expression(expression):
     expression = _ascii(expression.lower().strip())
     expression = re.sub(
-        r"\b(?:racine carree de|square root of)\s*([\d.]+)",
+        r"\b(?:racine carree de|square root(?: of)?)\s*([\d.]+)",
         r"sqrt(\1)",
         expression,
     )
-    expression = re.sub(r"\b(?:sinus|sine) de\s*([\d.]+)", r"sin(\1)", expression)
-    expression = re.sub(r"\b(?:cosinus|cosine) de\s*([\d.]+)", r"cos(\1)", expression)
-    expression = re.sub(r"\b(?:tangente|tangent) de\s*([\d.]+)", r"tan(\1)", expression)
+    expression = re.sub(
+        r"\b(?:sinus de|sine? of)\s*([\d.]+)", r"sin(\1)", expression
+    )
+    expression = re.sub(
+        r"\b(?:cosinus de|cosine? of)\s*([\d.]+)", r"cos(\1)", expression
+    )
+    expression = re.sub(
+        r"\b(?:tangente de|tangent of)\s*([\d.]+)", r"tan(\1)", expression
+    )
     expression = re.sub(
         r"\b(?:logarithme naturel de|natural log of)\s*([\d.]+)",
         r"ln(\1)",
@@ -193,6 +203,7 @@ def _normalize_expression(expression):
         return "({}/100)".format(percentage.group(1))
 
     for phrase, symbol in (
+        ("to the power of", "**"),
         ("divided by", "/"),
         ("multiplied by", "*"),
         ("times", "*"),
@@ -262,9 +273,10 @@ def calculate(expression):
 
     try:
         result = evaluate(tree)
+        finite = math.isfinite(result)
     except OverflowError as error:
         raise ValueError("The result is outside the supported range.") from error
-    if not isinstance(result, (int, float)) or not math.isfinite(result):
+    if not isinstance(result, (int, float)) or not finite:
         raise ValueError("The result is not a finite number.")
     return result
 
