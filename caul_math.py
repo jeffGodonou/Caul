@@ -1,18 +1,228 @@
-"""Safe arithmetic evaluation for spoken calculations."""
+"""Safe evaluation and unit conversion for spoken calculations."""
 
 import ast
 import math
 import operator
+import re
+import unicodedata
+
+
+_FUNCTIONS = {
+    name: getattr(math, name)
+    for name in (
+        "sqrt", "sin", "cos", "tan", "asin", "acos", "atan",
+        "log", "log10", "log2", "radians", "degrees",
+    )
+}
+_FUNCTIONS.update({"ln": math.log})
+_UNIT_GROUPS = {
+    "length": {
+        "m": 1,
+        "km": 1000,
+        "cm": 0.01,
+        "mm": 0.001,
+        "mi": 1609.344,
+        "ft": 0.3048,
+        "in": 0.0254,
+    },
+    "mass": {
+        "kg": 1,
+        "g": 0.001,
+        "mg": 0.000001,
+        "lb": 0.45359237,
+        "oz": 0.028349523125,
+    },
+    "volume": {"l": 1, "ml": 0.001, "gal": 3.785411784},
+    "time": {"s": 1, "min": 60, "h": 3600, "day": 86400},
+}
+_UNIT_ALIASES = {
+    "meter": "m", "meters": "m", "metre": "m", "metres": "m",
+    "kilometer": "km", "kilometers": "km", "kilometre": "km",
+    "kilometres": "km", "centimeter": "cm", "centimeters": "cm",
+    "centimetre": "cm", "centimetres": "cm", "millimeter": "mm",
+    "millimeters": "mm", "millimetre": "mm", "millimetres": "mm",
+    "mile": "mi", "miles": "mi", "foot": "ft", "feet": "ft",
+    "inch": "in", "inches": "in", "pound": "lb", "pounds": "lb",
+    "lbs": "lb", "gram": "g", "grams": "g", "kilogram": "kg",
+    "kilograms": "kg", "milligram": "mg", "milligrams": "mg",
+    "ounce": "oz", "ounces": "oz", "liter": "l", "liters": "l",
+    "litre": "l", "litres": "l", "milliliter": "ml",
+    "milliliters": "ml", "millilitre": "ml", "millilitres": "ml",
+    "gallon": "gal", "gallons": "gal", "second": "s", "seconds": "s",
+    "sec": "s", "minute": "min", "minutes": "min", "hour": "h",
+    "hours": "h", "hr": "h", "day": "day", "days": "day",
+    "c": "celsius", "celsius": "celsius", "fahrenheit": "fahrenheit",
+    "f": "fahrenheit",
+}
+_WORD_OPERATORS = {
+    "plus", "minus", "moins", "times", "fois", "divided",
+    "multiplied", "divise", "multiplie", "puissance",
+}
+
+
+def _ascii(text):
+    return "".join(
+        character
+        for character in unicodedata.normalize("NFKD", text)
+        if not unicodedata.combining(character)
+    )
+
+
+def _replace_spoken_numbers(expression):
+    from caul_calendar import _spoken_number
+
+    tokens = re.findall(r"[a-zA-ZÀ-ÿ]+|\s+|.", expression)
+    result = []
+    index = 0
+    while index < len(tokens):
+        if not tokens[index][:1].isalpha():
+            result.append(tokens[index])
+            index += 1
+            continue
+        if tokens[index] in _WORD_OPERATORS:
+            result.append(tokens[index])
+            index += 1
+            continue
+
+        words = []
+        end = index
+        while end < len(tokens):
+            if tokens[end].isspace():
+                if end + 1 < len(tokens) and tokens[end + 1][:1].isalpha():
+                    words.append(tokens[end])
+                    end += 1
+                    continue
+                break
+            if tokens[end][:1].isalpha() and tokens[end] not in _WORD_OPERATORS:
+                words.append(tokens[end])
+                end += 1
+                continue
+            break
+
+        converted = False
+        previous_word = next(
+            (token for token in reversed(tokens[:index]) if token.strip()), ""
+        )
+        if tokens[index] == "cent" and previous_word == "pour":
+            result.append(tokens[index])
+            index += 1
+            continue
+        for count in range(len(words), 0, -1):
+            phrase = "".join(words[:count]).strip()
+            number = _spoken_number(phrase)
+            if number is not None:
+                result.append(str(number))
+                index += count * 2 - 1
+                converted = True
+                break
+        if not converted:
+            result.append(tokens[index])
+            index += 1
+    return "".join(result)
+
+
+def _convert_units(expression):
+    text = _ascii(expression.lower()).replace("°", " ")
+    text = re.sub(r"\bdegrees?\s+(celsius|fahrenheit)\b", r"\1", text)
+    text = re.sub(r"\bdegres?\s+(celsius|fahrenheit)\b", r"\1", text)
+    text = re.sub(r"^(?:convert|convertir|convertis)\s+", "", text)
+    match = re.fullmatch(
+        r"\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s+([a-z]+)"
+        r"\s+(?:to|into|en|vers)\s+([a-z]+)\s*",
+        text,
+    )
+    if not match:
+        return None
+
+    value = float(match.group(1))
+    source = _UNIT_ALIASES.get(match.group(2), match.group(2))
+    target = _UNIT_ALIASES.get(match.group(3), match.group(3))
+    if source in {"celsius", "fahrenheit"} and target in {"celsius", "fahrenheit"}:
+        if source == target:
+            return value
+        if source == "celsius":
+            return value * 9 / 5 + 32
+        return (value - 32) * 5 / 9
+
+    for units in _UNIT_GROUPS.values():
+        if source in units and target in units:
+            return value * units[source] / units[target]
+    return None
+
+
+def _normalize_expression(expression):
+    expression = _ascii(expression.lower().strip())
+    expression = re.sub(
+        r"\b(?:racine carree de|square root of)\s*([\d.]+)",
+        r"sqrt(\1)",
+        expression,
+    )
+    expression = re.sub(r"\b(?:sinus|sine) de\s*([\d.]+)", r"sin(\1)", expression)
+    expression = re.sub(r"\b(?:cosinus|cosine) de\s*([\d.]+)", r"cos(\1)", expression)
+    expression = re.sub(r"\b(?:tangente|tangent) de\s*([\d.]+)", r"tan(\1)", expression)
+    expression = re.sub(
+        r"\b(?:logarithme naturel de|natural log of)\s*([\d.]+)",
+        r"ln(\1)",
+        expression,
+    )
+    expression = re.sub(
+        r"\b(?:logarithme de|logarithm of)\s*([\d.]+)",
+        r"log10(\1)",
+        expression,
+    )
+    expression = re.sub(r"\b(?:un demi|une moitie|one half)\b", "1/2", expression)
+    expression = re.sub(r"\b(?:un tiers|one third)\b", "1/3", expression)
+    expression = re.sub(r"\b(?:un quart|one quarter)\b", "1/4", expression)
+    expression = _replace_spoken_numbers(expression)
+    expression = re.sub(r"\b(\d+)\s+(?:demi|demis|half)\b", r"(\1/2)", expression)
+    expression = re.sub(r"\b(\d+)\s+tiers?\b", r"(\1/3)", expression)
+    expression = re.sub(r"\b(\d+)\s+quarts?\b", r"(\1/4)", expression)
+
+    percent_of = re.fullmatch(
+        r"\s*([-+]?\d+(?:\.\d+)?)\s*(?:%|percent|per cent|pour cent)"
+        r"\s*(?:of|de)\s*([-+]?\d+(?:\.\d+)?)\s*",
+        expression,
+    )
+    if percent_of:
+        return "({}/100)*({})".format(percent_of.group(1), percent_of.group(2))
+    percentage = re.fullmatch(
+        r"\s*([-+]?\d+(?:\.\d+)?)\s*(?:%|percent|per cent|pour cent)\s*",
+        expression,
+    )
+    if percentage:
+        return "({}/100)".format(percentage.group(1))
+
+    for phrase, symbol in (
+        ("divided by", "/"),
+        ("multiplied by", "*"),
+        ("times", "*"),
+        ("plus", "+"),
+        ("minus", "-"),
+        ("fois", "*"),
+        ("divise par", "/"),
+        ("multiplie par", "*"),
+        ("puissance(?: de)?", "**"),
+    ):
+        expression = re.sub(r"\b{}\b".format(phrase), symbol, expression)
+    expression = re.sub(r"\b(?:au carre|squared)\b", "**2", expression)
+    expression = re.sub(r"\bpercent(?:age)?\s+of\b", "/100 *", expression)
+    return expression
 
 
 def calculate(expression):
-    """Evaluate a basic arithmetic expression without executing arbitrary code."""
-    expression = expression.lower().replace("divided by", "/")
-    expression = expression.replace("multiplied by", "*")
-    expression = expression.replace("times", "*")
-    expression = expression.replace("plus", "+")
-    expression = expression.replace("minus", "-")
-    expression = expression.replace("to the power of", "**")
+    """Evaluate safe arithmetic, scientific functions, percentages, and unit conversions."""
+    expression = _ascii(str(expression).lower().strip())
+    expression = re.sub(r"\b(?:un demi|une moitie|one half)\b", "1/2", expression)
+    expression = re.sub(r"\b(?:un tiers|one third)\b", "1/3", expression)
+    expression = re.sub(r"\b(?:un quart|one quarter)\b", "1/4", expression)
+    expression = _replace_spoken_numbers(expression)
+    converted = _convert_units(expression)
+    if converted is not None:
+        if not math.isfinite(converted):
+            raise ValueError("The result is not a finite number.")
+        return converted
+
+    expression = _normalize_expression(expression)
     tree = ast.parse(expression, mode="eval")
     operations = {
         ast.Add: operator.add,
@@ -23,7 +233,6 @@ def calculate(expression):
     }
 
     def evaluate(node):
-        # Walk only the explicitly supported AST nodes; never eval user input.
         if isinstance(node, ast.Expression):
             return evaluate(node.body)
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
@@ -34,14 +243,27 @@ def calculate(expression):
         if isinstance(node, ast.BinOp) and type(node.op) in operations:
             left = evaluate(node.left)
             right = evaluate(node.right)
+            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+                raise ValueError("The exponent is too large.")
             return operations[type(node.op)](left, right)
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
-            left = evaluate(node.left)
-            right = evaluate(node.right)
-            return operations[type(node.op)](left, right)
-        raise ValueError("Only basic arithmetic is supported.")
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in _FUNCTIONS
+            and len(node.args) in (1, 2)
+            and not node.keywords
+        ):
+            function = _FUNCTIONS[node.func.id]
+            if len(node.args) == 2 and node.func.id in {"log"}:
+                return function(evaluate(node.args[0]), evaluate(node.args[1]))
+            if len(node.args) == 1:
+                return function(evaluate(node.args[0]))
+        raise ValueError("Only supported arithmetic and scientific functions are allowed.")
 
-    result = evaluate(tree)
+    try:
+        result = evaluate(tree)
+    except OverflowError as error:
+        raise ValueError("The result is outside the supported range.") from error
     if not isinstance(result, (int, float)) or not math.isfinite(result):
         raise ValueError("The result is not a finite number.")
     return result
