@@ -480,6 +480,45 @@ class StarterCommandTests(unittest.TestCase):
     def test_calculate_supports_basic_operations(self):
         self.assertEqual(calculate("2 plus 3 * 4"), 14)
 
+    def test_calculate_supports_scientific_functions_and_french_phrasing(self):
+        examples = (
+            ("square root of 81", 9),
+            ("logarithm of 100", 2),
+            ("sinus de zero", 0),
+            ("sine of 0", 0),
+            ("2 puissance 3", 8),
+            ("2 to the power of 3", 8),
+        )
+        for expression, expected in examples:
+            with self.subTest(expression=expression):
+                self.assertAlmostEqual(calculate(expression), expected)
+
+    def test_calculate_supports_percentages_and_fractions(self):
+        self.assertEqual(calculate("20% of 50"), 10)
+        self.assertEqual(calculate("20 pour cent de 50"), 10)
+        self.assertAlmostEqual(calculate("un demi plus un tiers"), 5 / 6)
+
+    def test_calculate_rejects_unapproved_function_calls(self):
+        with self.assertRaises(ValueError):
+            calculate("__import__('os').system('x')")
+
+    def test_calculate_converts_common_units(self):
+        self.assertAlmostEqual(calculate("5 kilometres en miles"), 3.1068559612)
+        self.assertAlmostEqual(calculate("32 fahrenheit to celsius"), 0)
+
+    def test_french_calculation_command_uses_french_number_words(self):
+        self.assertTrue(respond("calcule deux plus trois", speaker=self.speaker, language="fr"))
+        self.speaker.assert_called_once_with("Le résultat est 5.")
+
+    def test_french_unit_conversion_command_is_recognized(self):
+        self.assertTrue(respond(
+            "convertis 5 kilomètres en miles",
+            speaker=self.speaker,
+            language="fr",
+        ))
+        result = self.speaker.call_args.args[0].removeprefix("Le résultat est ").rstrip(".")
+        self.assertAlmostEqual(float(result), 3.1068559612)
+
     def test_calculate_command_speaks_result(self):
         self.assertTrue(respond("calculate 12 divided by 3", speaker=self.speaker))
         self.speaker.assert_called_once_with("The answer is 4.")
@@ -491,13 +530,13 @@ class StarterCommandTests(unittest.TestCase):
     def test_calculate_invalid_input_does_not_crash(self):
         self.assertTrue(respond("calculate launch missiles", speaker=self.speaker))
         self.speaker.assert_called_once_with(
-            "I can only calculate basic arithmetic, such as 2 plus 2."
+            "I couldn't calculate that. Try arithmetic, a percentage, or a supported unit conversion."
         )
 
     def test_calculate_division_by_zero_does_not_crash(self):
         self.assertTrue(respond("calculate 8 divided by 0", speaker=self.speaker))
         self.speaker.assert_called_once_with(
-            "I can only calculate basic arithmetic, such as 2 plus 2."
+            "I couldn't calculate that. Try arithmetic, a percentage, or a supported unit conversion."
         )
 
     def test_rock_paper_scissors_reports_win(self):
