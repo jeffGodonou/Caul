@@ -39,7 +39,7 @@ STRING = {
         "open_notepad_error": "I couldn't open Notepad. Please check that it is installed.",
         "blank_document": "Opening a blank document in Notepad.",
         "ask_calculation": "Tell me what you'd like me to calculate.",
-        "calculation_error": "I can only calculate basic arithmetic, such as 2 plus 2.",
+        "calculation_error": "I couldn't calculate that. Try arithmetic, a percentage, or a supported unit conversion.",
         "answer": "The answer is {answer}.",
         "ask_move": "Choose rock, paper, or scissors.",
         "invalid_move": "That is not a valid move. Choose rock, paper, or scissors.",
@@ -83,7 +83,7 @@ STRING = {
         "open_notepad_error": "Impossible d'ouvrir le Bloc-notes. Vérifiez qu'il est installé.",
         "blank_document": "Ouverture d'un document vierge dans le Bloc-notes.",
         "ask_calculation": "Que souhaitez-vous que je calcule ?",
-        "calculation_error": "Je peux uniquement effectuer des calculs simples, par exemple 2 plus 2.",
+        "calculation_error": "Je n'ai pas pu effectuer ce calcul. Essayez une opération, un pourcentage ou une conversion d'unité prise en charge.",
         "answer": "Le résultat est {answer}.",
         "ask_move": "Choisissez pierre, feuille ou ciseaux.",
         "invalid_move": "Ce choix n'est pas valide. Choisissez pierre, feuille ou ciseaux.",
@@ -240,16 +240,34 @@ def respond(
         )
 
     calculation = command
-    for prefix in ("calculate ", "what is ", "what's "):
+    calculation_prefixes = ("calculate ", "convert ", "what is ", "what's ")
+    if language == "fr":
+        calculation_prefixes += (
+            "calcule ", "calculer ", "evalue ", "évalue ",
+            "combien font ", "combien fait ",
+            "convertis ", "convertir ",
+        )
+    is_calculation = False
+    empty_calculation_phrases = {"calculate", "convert", "what is", "what's"}
+    if language == "fr":
+        empty_calculation_phrases.update(
+            {
+                "calcule", "calculer", "evalue", "évalue", "combien font",
+                "combien fait", "convertis", "convertir",
+            }
+        )
+    if normalized in empty_calculation_phrases:
+        calculation = ""
+        is_calculation = True
+    for prefix in calculation_prefixes:
         if normalized.startswith(prefix):
             calculation = command[len(prefix):].strip()
+            is_calculation = True
             break
     is_weather_request = normalized.startswith(
         ("what's the weather", "what is the weather")
     )
-    if not is_weather_request and (
-        calculation != command or normalized.startswith(("calculate", "what is", "what's"))
-    ):
+    if not is_weather_request and is_calculation:
         if not calculation:
             speaker(_reply("ask_calculation", language))
             return True
