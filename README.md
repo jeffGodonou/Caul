@@ -78,6 +78,9 @@ Start Caul, wait for "Caul is ready", then speak. Say **"goodbye"** (or
 | "help" | Lists what it can do |
 | "what time is it" | Tells the current time |
 | "calculate 12 divided by 3" | Answers 4 |
+| "calculate square root of 81" | Answers 9 |
+| "calculate 20 percent of 50" | Answers 10 |
+| "convert 5 kilometres to miles" | Converts the distance |
 | "set an alert for 6 PM" | Announces the alert at 6 PM |
 | "start a timer for 10 minutes" | Announces when the timer finishes |
 | "create a note" | Asks you to dictate a note, then opens it in Notepad |
@@ -100,8 +103,15 @@ $env:CAUL_LANGUAGE = "fr"
 ```
 
 French commands include **"bonjour"**, **"aide"**, **"quelle heure est-il"**,
-**"ouvre le calendrier"**, **"cherche YouTube pour …"**, and **"au revoir"**.
-Set `CAUL_LANGUAGE` back to `en` or remove it to use English again.
+**"calcule deux plus trois"**, **"calcule racine carrée de 81"**,
+**"convertis 5 kilomètres en miles"**, **"ouvre le calendrier"**,
+**"cherche YouTube pour …"**, and **"au revoir"**. Set `CAUL_LANGUAGE` back
+to `en` or remove it to use English again.
+
+Calculations accept arithmetic expressions and fractions (for example `1/2` or
+"un demi"), percentages such as "20 percent of 50", scientific functions such
+as `sqrt(81)`, `sin(0)`, and `log10(100)`, and common length, mass, volume,
+time, Celsius, and Fahrenheit conversions. Trigonometric functions use radians.
 
 After saying "open calendar", say "Google" or "Outlook" when prompted.
 Say "cancel" to return without opening a calendar. If Caul does not hear or
