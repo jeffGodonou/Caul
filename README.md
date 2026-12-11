@@ -14,7 +14,7 @@ only used when a command opens a web page.
 - **Local text-to-speech** — answers through the built-in Windows voice
 - **English and French** — select the language and matching Vosk model with
   `CAUL_LANGUAGE`
-- **Voice commands** — time, arithmetic, rock-paper-scissors, Google/YouTube
+- **Voice commands** — time, arithmetic, rock-paper-scissors, trivia, Google/YouTube
   search, weather lookup, Spotify search, alerts and timers, notes, preparing calendar
   events, and opening Google or Outlook Calendar and other
   approved apps
@@ -86,6 +86,7 @@ Start Caul, wait for "Caul is ready", then speak. Say **"goodbye"** (or
 | "create a note" | Asks you to dictate a note, then opens it in Notepad |
 | "start a document" | Opens a blank Notepad document |
 | "rock paper scissors rock" | Plays a round |
+| "trivia" | Asks a question and checks your spoken answer |
 | "search for …" / "search YouTube for …" | Opens a Google / YouTube search |
 | "what's the weather in Paris" | Opens a weather search |
 | "play lo-fi & jazz" | Opens a Spotify search |

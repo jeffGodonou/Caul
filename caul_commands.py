@@ -21,12 +21,29 @@ from caul_math import _format_number, calculate
 
 logger = logging.getLogger("caul")
 
+TRIVIA_QUESTIONS = {
+    "en": [
+        ("What is the capital of France?", ["paris"]),
+        ("What planet is known as the Red Planet?", ["mars"]),
+        ("How many sides does a triangle have?", ["3", "three"]),
+        ("What is the largest ocean on Earth?", ["pacific", "the pacific", "pacific ocean", "the pacific ocean"]),
+        ("Which animal is known as man's best friend?", ["dog", "a dog", "the dog"]),
+    ],
+    "fr": [
+        ("Quelle est la capitale de la France ?", ["paris"]),
+        ("Quelle planète est surnommée la planète rouge ?", ["mars"]),
+        ("Combien de côtés possède un triangle ?", ["3", "trois"]),
+        ("Quel est le plus grand océan sur Terre ?", ["pacifique", "l'océan pacifique", "le pacifique"]),
+        ("Quel animal est surnommé le meilleur ami de l'homme ?", ["chien", "un chien", "le chien"]),
+    ],
+}
+
 STRING = {
     "en": {
         "goodbye_long": "Goodbye! See you soon...",
         "goodbye": "Goodbye!",
         "greeting": "Hello! I'm Caul. Say goodbye when you want me to stop.",
-        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
+        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors or trivia, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
         "time": "The current time is {time}.",
         "ask_weather_location": "Tell me which location you want the weather for.",
         "ask_search_query": "Tell me what you'd like me to search for.",
@@ -47,6 +64,9 @@ STRING = {
         "you_win": "You win!",
         "i_win": "I win!",
         "game_result": "You chose {move}. I chose {computer_move}. {outcome}",
+        "trivia_correct": "Correct! The answer is {answer}.",
+        "trivia_incorrect": "Not quite. The answer is {answer}.",
+        "trivia_no_answer": "I didn't hear an answer. The answer is {answer}.",
         "searching": "Searching {service} for {query}.",
         "checking_weather": "Checking the weather in {location}.",
         "ask_song": "What song would you like me to play?",
@@ -70,7 +90,7 @@ STRING = {
         "goodbye_long": "Au revoir ! À bientôt...",
         "goodbye": "Au revoir !",
         "greeting": "Bonjour ! Je suis Caul. Dites au revoir pour arrêter.",
-        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux, rechercher sur Google ou YouTube, consulter la météo, jouer de la musique, programmer des alertes et des minuteurs, créer des notes et des documents, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
+        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux ou aux questions de culture générale, rechercher sur Google ou YouTube, consulter la météo, jouer de la musique, programmer des alertes et des minuteurs, créer des notes et des documents, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
         "time": "Il est actuellement {time}.",
         "ask_weather_location": "Pour quelle ville souhaitez-vous connaître la météo ?",
         "ask_search_query": "Que souhaitez-vous rechercher ?",
@@ -91,6 +111,9 @@ STRING = {
         "you_win": "Vous avez gagné !",
         "i_win": "J'ai gagné !",
         "game_result": "Vous avez choisi {move}. J'ai choisi {computer_move}. {outcome}",
+        "trivia_correct": "Correct ! La réponse est {answer}.",
+        "trivia_incorrect": "Pas tout à fait. La réponse est {answer}.",
+        "trivia_no_answer": "Je n'ai pas entendu de réponse. La réponse est {answer}.",
         "searching": "Recherche de {query} sur {service}.",
         "checking_weather": "Consultation de la météo à {location}.",
         "ask_song": "Quelle chanson souhaitez-vous écouter ?",
@@ -306,6 +329,33 @@ def respond(
             "game_result", language, move=move,
             computer_move=computer_move, outcome=outcome,
         ))
+        return True
+    trivia_phrases = {
+        "trivia", "play trivia", "start trivia", "play a trivia game",
+        "quiz", "play quiz", "start quiz",
+    }
+    if language == "fr":
+        trivia_phrases.update({
+            "culture générale", "jeu de culture générale",
+            "commencer un quiz", "jouer au quiz",
+        })
+    if normalized in trivia_phrases:
+        questions = TRIVIA_QUESTIONS.get(language, TRIVIA_QUESTIONS["en"])
+        question, accepted_answers = random_choice(questions)
+        speaker(question)
+        if listener is None:
+            return True
+        answer = listener()
+        if not answer or not answer.strip():
+            display_answer = accepted_answers[0].capitalize()
+            speaker(_reply("trivia_no_answer", language, answer=display_answer))
+            return True
+        normalized_answer = answer.strip().lower().rstrip(".!?")
+        display_answer = accepted_answers[0].capitalize()
+        if normalized_answer in accepted_answers:
+            speaker(_reply("trivia_correct", language, answer=display_answer))
+        else:
+            speaker(_reply("trivia_incorrect", language, answer=display_answer))
         return True
     search_prefixes = (
         ("search youtube for ", "youtube"),
