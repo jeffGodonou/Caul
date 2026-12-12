@@ -201,7 +201,7 @@ class StarterCommandTests(unittest.TestCase):
     def test_help_command_lists_supported_actions(self):
         self.assertTrue(respond("help", speaker=self.speaker))
         self.speaker.assert_called_once_with(
-            "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye."
+            "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors or trivia, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye."
         )
 
     def test_time_command_speaks_the_current_time(self):
@@ -590,6 +590,44 @@ class StarterCommandTests(unittest.TestCase):
         self.speaker.assert_called_once_with(
             "That is not a valid move. Choose rock, paper, or scissors."
         )
+
+    def test_trivia_reports_correct_answer(self):
+        listener = Mock(return_value="Paris!")
+        random_choice = Mock(
+            return_value=("What is the capital of France?", ["paris"])
+        )
+        self.assertTrue(
+            respond(
+                "trivia",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=random_choice,
+            )
+        )
+        listener.assert_called_once_with()
+        self.assertEqual(
+            self.speaker.call_args_list,
+            [
+                unittest.mock.call("What is the capital of France?"),
+                unittest.mock.call("Correct! The answer is Paris."),
+            ],
+        )
+
+    def test_trivia_reports_incorrect_answer(self):
+        listener = Mock(return_value="London")
+        random_choice = Mock(
+            return_value=("What is the capital of France?", ["paris"])
+        )
+        self.assertTrue(
+            respond(
+                "play trivia",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=random_choice,
+            )
+        )
+        self.speaker.assert_any_call("What is the capital of France?")
+        self.speaker.assert_called_with("Not quite. The answer is Paris.")
 
 
 if __name__ == "__main__":
