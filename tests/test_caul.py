@@ -629,6 +629,71 @@ class StarterCommandTests(unittest.TestCase):
         self.speaker.assert_any_call("What is the capital of France?")
         self.speaker.assert_called_with("Not quite. The answer is Paris.")
 
+    def test_trivia_accepts_answer_variant(self):
+        listener = Mock(return_value="Pacific Ocean")
+        random_choice = Mock(
+            return_value=(
+                "What is the largest ocean on Earth?",
+                ["pacific", "the pacific", "pacific ocean", "the pacific ocean"],
+            )
+        )
+        self.assertTrue(
+            respond(
+                "start trivia",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=random_choice,
+            )
+        )
+        listener.assert_called_once_with()
+        self.speaker.assert_called_with(
+            "Correct! The answer is Pacific."
+        )
+
+    def test_trivia_reports_no_answer(self):
+        listener = Mock(return_value="")
+        random_choice = Mock(
+            return_value=("What planet is known as the Red Planet?", ["mars"])
+        )
+        self.assertTrue(
+            respond(
+                "trivia",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=random_choice,
+            )
+        )
+        listener.assert_called_once_with()
+        self.speaker.assert_called_with(
+            "I didn't hear an answer. The answer is Mars."
+        )
+
+    def test_trivia_supports_french_question_and_answer(self):
+        listener = Mock(return_value="Trois")
+        random_choice = Mock(
+            return_value=(
+                "Combien de côtés possède un triangle ?",
+                ["3", "trois"],
+            )
+        )
+        self.assertTrue(
+            respond(
+                "commencer un quiz",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=random_choice,
+                language="fr",
+            )
+        )
+        listener.assert_called_once_with()
+        self.assertEqual(
+            self.speaker.call_args_list,
+            [
+                unittest.mock.call("Combien de côtés possède un triangle ?"),
+                unittest.mock.call("Correct ! La réponse est 3."),
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
