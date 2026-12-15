@@ -3,6 +3,7 @@
 import logging
 import os
 import random
+import re
 import subprocess
 import tempfile
 import webbrowser
@@ -43,7 +44,7 @@ STRING = {
         "goodbye_long": "Goodbye! See you soon...",
         "goodbye": "Goodbye!",
         "greeting": "Hello! I'm Caul. Say goodbye when you want me to stop.",
-        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors or trivia, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
+        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, trivia, or roll dice, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
         "time": "The current time is {time}.",
         "ask_weather_location": "Tell me which location you want the weather for.",
         "ask_search_query": "Tell me what you'd like me to search for.",
@@ -67,6 +68,8 @@ STRING = {
         "trivia_correct": "Correct! The answer is {answer}.",
         "trivia_incorrect": "Not quite. The answer is {answer}.",
         "trivia_no_answer": "I didn't hear an answer. The answer is {answer}.",
+        "dice_result": "You rolled {rolls}. Total: {total}.",
+        "invalid_dice_count": "Choose between one and ten dice.",
         "searching": "Searching {service} for {query}.",
         "checking_weather": "Checking the weather in {location}.",
         "ask_song": "What song would you like me to play?",
@@ -90,7 +93,7 @@ STRING = {
         "goodbye_long": "Au revoir ! À bientôt...",
         "goodbye": "Au revoir !",
         "greeting": "Bonjour ! Je suis Caul. Dites au revoir pour arrêter.",
-        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux ou aux questions de culture générale, rechercher sur Google ou YouTube, consulter la météo, jouer de la musique, programmer des alertes et des minuteurs, créer des notes et des documents, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
+        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux, aux questions de culture générale ou lancer des dés, rechercher sur Google ou YouTube, consulter la météo, jouer de la musique, programmer des alertes et des minuteurs, créer des notes et des documents, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
         "time": "Il est actuellement {time}.",
         "ask_weather_location": "Pour quelle ville souhaitez-vous connaître la météo ?",
         "ask_search_query": "Que souhaitez-vous rechercher ?",
@@ -114,6 +117,8 @@ STRING = {
         "trivia_correct": "Correct ! La réponse est {answer}.",
         "trivia_incorrect": "Pas tout à fait. La réponse est {answer}.",
         "trivia_no_answer": "Je n'ai pas entendu de réponse. La réponse est {answer}.",
+        "dice_result": "Vous avez obtenu {rolls}. Total : {total}.",
+        "invalid_dice_count": "Choisissez entre un et dix dés.",
         "searching": "Recherche de {query} sur {service}.",
         "checking_weather": "Consultation de la météo à {location}.",
         "ask_song": "Quelle chanson souhaitez-vous écouter ?",
@@ -356,6 +361,58 @@ def respond(
             speaker(_reply("trivia_correct", language, answer=display_answer))
         else:
             speaker(_reply("trivia_incorrect", language, answer=display_answer))
+        return True
+    dice_count_words = {
+        "en": {
+            "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+            "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        },
+        "fr": {
+            "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4,
+            "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9,
+            "dix": 10,
+        },
+    }
+    dice_phrases = {
+        "dice", "roll dice", "roll a dice", "roll the dice",
+        "roll die", "roll a die", "roll the die", "throw dice", "throw a die",
+    }
+    if language == "fr":
+        dice_phrases.update({
+            "dé", "dés", "lancer le dé", "lancer les dés",
+            "lance le dé", "lance les dés", "jeter les dés",
+        })
+    dice_count = None
+    if normalized in dice_phrases:
+        dice_count = 1
+    else:
+        dice_match = re.fullmatch(
+            r"(?:roll|throw)\s+(\w+)\s+(?:dice|dies)",
+            normalized,
+        )
+        if language == "fr":
+            dice_match = re.fullmatch(
+                r"(?:lancer|lance|jeter)\s+(\w+)\s+d[ée]s?",
+                normalized,
+            )
+        if dice_match:
+            count_text = dice_match.group(1)
+            if count_text.isdigit():
+                dice_count = int(count_text)
+            else:
+                dice_count = dice_count_words.get(language, {}).get(count_text)
+    if dice_count is not None:
+        if not 1 <= dice_count <= 10:
+            speaker(_reply("invalid_dice_count", language))
+            return True
+        rolls = [random_choice(list(range(1, 7))) for _ in range(dice_count)]
+        rolls_text = ", ".join(str(roll) for roll in rolls)
+        speaker(_reply(
+            "dice_result",
+            language,
+            rolls=rolls_text,
+            total=sum(rolls),
+        ))
         return True
     search_prefixes = (
         ("search youtube for ", "youtube"),
