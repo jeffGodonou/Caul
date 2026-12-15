@@ -201,7 +201,7 @@ class StarterCommandTests(unittest.TestCase):
     def test_help_command_lists_supported_actions(self):
         self.assertTrue(respond("help", speaker=self.speaker))
         self.speaker.assert_called_once_with(
-            "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors or trivia, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye."
+            "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, trivia, or roll dice, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye."
         )
 
     def test_time_command_speaks_the_current_time(self):
@@ -692,6 +692,59 @@ class StarterCommandTests(unittest.TestCase):
                 unittest.mock.call("Combien de côtés possède un triangle ?"),
                 unittest.mock.call("Correct ! La réponse est 3."),
             ],
+        )
+
+    def test_roll_dice_reports_single_result(self):
+        random_choice = Mock(return_value=4)
+        self.assertTrue(
+            respond(
+                "roll dice",
+                speaker=self.speaker,
+                random_choice=random_choice,
+            )
+        )
+        random_choice.assert_called_once_with([1, 2, 3, 4, 5, 6])
+        self.speaker.assert_called_once_with("You rolled 4. Total: 4.")
+
+    def test_roll_multiple_dice_reports_total(self):
+        random_choice = Mock(side_effect=[2, 5, 6])
+        self.assertTrue(
+            respond(
+                "roll 3 dice",
+                speaker=self.speaker,
+                random_choice=random_choice,
+            )
+        )
+        self.assertEqual(random_choice.call_count, 3)
+        self.speaker.assert_called_once_with("You rolled 2, 5, 6. Total: 13.")
+
+    def test_roll_dice_rejects_too_many_dice(self):
+        random_choice = Mock()
+        self.assertTrue(
+            respond(
+                "roll 11 dice",
+                speaker=self.speaker,
+                random_choice=random_choice,
+            )
+        )
+        random_choice.assert_not_called()
+        self.speaker.assert_called_once_with(
+            "Choose between one and ten dice."
+        )
+
+    def test_french_dice_command_supports_spoken_number(self):
+        random_choice = Mock(side_effect=[3, 6])
+        self.assertTrue(
+            respond(
+                "lancer deux dés",
+                speaker=self.speaker,
+                random_choice=random_choice,
+                language="fr",
+            )
+        )
+        self.assertEqual(random_choice.call_count, 2)
+        self.speaker.assert_called_once_with(
+            "Vous avez obtenu 3, 6. Total : 9."
         )
 
 
