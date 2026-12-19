@@ -1,11 +1,9 @@
 """Route recognized phrases to Caul's supported actions."""
 
 import logging
-import os
 import random
 import re
 import subprocess
-import tempfile
 import webbrowser
 from datetime import datetime
 from urllib.parse import quote, urlencode
@@ -18,6 +16,13 @@ from caul_calendar import (
     _prepare_calendar_event,
 )
 from caul_math import _format_number, calculate
+from caul_notes import (
+    NoteStore,
+    ask_new_password,
+    ask_note_password,
+    choose_note,
+    display_note,
+)
 
 
 logger = logging.getLogger("caul")
@@ -44,16 +49,20 @@ STRING = {
         "goodbye_long": "Goodbye! See you soon...",
         "goodbye": "Goodbye!",
         "greeting": "Hello! I'm Caul. Say goodbye when you want me to stop.",
-        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, trivia, or roll dice, search Google or YouTube, check the weather, play music, set alerts and timers, create notes and documents, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
+        "help": "I can greet you, tell you the time, calculate basic arithmetic, play rock-paper-scissors, trivia, or roll dice, search Google or YouTube, check the weather, play music, set alerts and timers, create password-protected local notes, open saved notes, prepare calendar events, open Google or Outlook Calendar, Calculator, Notepad, Google, or YouTube, or stop when you say goodbye.",
         "time": "The current time is {time}.",
         "ask_weather_location": "Tell me which location you want the weather for.",
         "ask_search_query": "Tell me what you'd like me to search for.",
         "ask_note": "What would you like the note to say? You can say cancel to stop.",
         "no_note": "I didn't receive a note. Note creation cancelled.",
         "cancel_note": "Note creation cancelled.",
-        "write_note_error": "I couldn't write the note. Please check the available storage.",
-        "open_notepad_error_path": "I couldn't open Notepad. Your temporary note is at {path}.",
-        "open_note": "Opening your temporary note in Notepad. Use Save As to keep it.",
+        "write_note_error": "I couldn't save the protected note. Please check the available storage.",
+        "note_saved": "Your note was encrypted and saved locally.",
+        "no_saved_notes": "You don't have any saved notes yet.",
+        "select_note_cancelled": "Opening the note was cancelled.",
+        "note_password_error": "I couldn't unlock that note. Check the password and try again.",
+        "note_access_error": "I couldn't access the protected note. Please check the local storage.",
+        "open_note": "Opening a protected local note.",
         "open_notepad_error": "I couldn't open Notepad. Please check that it is installed.",
         "blank_document": "Opening a blank document in Notepad.",
         "ask_calculation": "Tell me what you'd like me to calculate.",
@@ -93,16 +102,20 @@ STRING = {
         "goodbye_long": "Au revoir ! À bientôt...",
         "goodbye": "Au revoir !",
         "greeting": "Bonjour ! Je suis Caul. Dites au revoir pour arrêter.",
-        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux, aux questions de culture générale ou lancer des dés, rechercher sur Google ou YouTube, consulter la météo, jouer de la musique, programmer des alertes et des minuteurs, créer des notes et des documents, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
+        "help": "Je peux vous saluer, vous donner l'heure, effectuer des calculs simples, jouer à pierre-feuille-ciseaux, aux questions de culture générale ou lancer des dés, rechercher sur Google ou YouTube, consulter la météo, programmer des alertes et des minuteurs, créer des notes locales protégées par mot de passe, ouvrir des notes enregistrées, préparer des événements dans le calendrier, ouvrir Google Agenda ou Outlook, la Calculatrice, le Bloc-notes, Google ou YouTube, ou m'arrêter si vous dites au revoir.",
         "time": "Il est actuellement {time}.",
         "ask_weather_location": "Pour quelle ville souhaitez-vous connaître la météo ?",
         "ask_search_query": "Que souhaitez-vous rechercher ?",
         "ask_note": "Que doit contenir la note ? Dites annuler pour arrêter.",
         "no_note": "Je n'ai pas reçu de note. Création de la note annulée.",
         "cancel_note": "Création de la note annulée.",
-        "write_note_error": "Impossible d'écrire la note. Vérifiez l'espace de stockage disponible.",
-        "open_notepad_error_path": "Impossible d'ouvrir le Bloc-notes. Votre note temporaire se trouve ici : {path}.",
-        "open_note": "Ouverture de votre note temporaire dans le Bloc-notes. Utilisez Enregistrer sous pour la conserver.",
+        "write_note_error": "Impossible d'enregistrer la note protégée. Vérifiez l'espace de stockage disponible.",
+        "note_saved": "Votre note a été chiffrée et enregistrée localement.",
+        "no_saved_notes": "Vous n'avez pas encore de note enregistrée.",
+        "select_note_cancelled": "Ouverture de la note annulée.",
+        "note_password_error": "Impossible de déverrouiller cette note. Vérifiez le mot de passe puis réessayez.",
+        "note_access_error": "Impossible d'accéder à la note protégée. Vérifiez le stockage local.",
+        "open_note": "Ouverture d'une note locale protégée.",
         "open_notepad_error": "Impossible d'ouvrir le Bloc-notes. Vérifiez qu'il est installé.",
         "blank_document": "Ouverture d'un document vierge dans le Bloc-notes.",
         "ask_calculation": "Que souhaitez-vous que je calcule ?",
@@ -205,29 +218,48 @@ def respond(
         if note.lower() in {"quit", "exit", "goodbye"}:
             speaker(_reply("goodbye", language))
             return False
-        note_path = None
         try:
-            with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", prefix="caul-note-", suffix=".txt",
-                delete=False,
-            ) as note_file:
-                note_path = note_file.name
-                note_file.write(note)
-        except OSError:
-            logger.exception("Could not write temporary note.")
-            if note_path is not None:
-                try:
-                    os.remove(note_path)
-                except OSError:
-                    logger.exception("Could not remove incomplete temporary note.")
+            password = ask_new_password(language)
+            if password is None:
+                speaker(_reply("cancel_note", language))
+                return True
+            NoteStore().save(note, password)
+        except (OSError, RuntimeError, ValueError):
+            logger.exception("Could not save an encrypted note.")
             speaker(_reply("write_note_error", language))
             return True
-        launch = app_launcher if app_launcher is not None else subprocess.Popen
+
+        speaker(_reply("note_saved", language))
+        return True
+
+    if normalized in {
+        "open a saved note", "open saved note", "read a saved note",
+        "ouvrir une note", "lire une note", "ouvrir une note enregistrée",
+        "ouvrir une note enregistree",
+    }:
         try:
-            launch(["notepad.exe", note_path])
-        except OSError:
-            logger.exception("Could not open the temporary note in Notepad.")
-            speaker(_reply("open_notepad_error_path", language, path=note_path))
+            store = NoteStore()
+            notes = store.list_notes()
+            if not notes:
+                speaker(_reply("no_saved_notes", language))
+                return True
+            selected_note = choose_note(notes, language)
+            if selected_note is None:
+                speaker(_reply("select_note_cancelled", language))
+                return True
+            password = ask_note_password(language)
+            if password is None:
+                speaker(_reply("select_note_cancelled", language))
+                return True
+            content = store.read(selected_note, password)
+            display_note(selected_note, content, language)
+        except ValueError:
+            logger.warning("Could not decrypt the selected note.")
+            speaker(_reply("note_password_error", language))
+            return True
+        except (OSError, RuntimeError):
+            logger.exception("Could not access a protected note.")
+            speaker(_reply("note_access_error", language))
             return True
         speaker(_reply("open_note", language))
         return True
