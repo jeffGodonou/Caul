@@ -83,7 +83,8 @@ Start Caul, wait for "Caul is ready", then speak. Say **"goodbye"** (or
 | "convert 5 kilometres to miles" | Converts the distance |
 | "set an alert for 6 PM" | Announces the alert at 6 PM |
 | "start a timer for 10 minutes" | Announces when the timer finishes |
-| "create a note" | Asks you to dictate a note, then opens it in Notepad |
+| "create a note" | Asks you to dictate a note, then encrypts it with a password and saves it locally |
+| "open a saved note" | Lists saved notes, asks for the password, then opens the note in a read-only viewer |
 | "start a document" | Opens a blank Notepad document |
 | "rock paper scissors rock" | Plays a round |
 | "trivia" | Asks a question and checks your spoken answer |
@@ -135,11 +136,14 @@ and saved under your user data folder. If Caul is closed when one becomes due,
 it announces it the next time Caul starts; alerts do not fire while the app is
 closed.
 
-For a note, say "create a note", then dictate one phrase when prompted. Say
-"cancel" to stop. The recognized text is written to a file in your system's
-temporary folder and opened in Notepad. Use **Save As** to keep a permanent
-copy; the temporary file may remain on disk until you or the system removes it.
-"Start a document" opens a blank Notepad window without creating a file.
+For a note, say "create a note", then dictate one phrase when prompted. Caul
+asks for a password in a masked Windows dialog, confirms it, and saves the
+encrypted note under your Windows user profile at
+`%LOCALAPPDATA%\Caul\notes`. Say **"open a saved note"** to choose a note,
+enter its password, and view it without creating a plaintext file. Use a
+password of at least eight characters; Caul cannot recover a note if its
+password is lost. Cancel either dialog to stop. **"Start a document"** still
+opens a blank Notepad window without creating a file.
 
 ## Configuration
 
@@ -210,9 +214,12 @@ The result is `dist\caul\caul.exe`.
 ## Privacy
 
 Caul records audio only while listening for a command, processes it locally,
-and discards the audio afterward. Dictated notes are stored as temporary text
-files; alerts and timers are saved locally. Web commands open pages in your
-browser, which then connect to those services as usual.
+and discards the audio afterward. Dictated notes are encrypted with the
+password you choose and stored locally in your Windows user profile. Note
+passwords are not spoken or saved by Caul. Decrypted note content is shown in
+memory only; it is not written to a preview file. Alerts and timers are saved
+locally without encryption. Web commands open pages in your browser, which
+then connect to those services as usual.
 
 ## License
 
