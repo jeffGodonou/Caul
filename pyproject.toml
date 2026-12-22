@@ -13,6 +13,7 @@ dependencies = [
     "sounddevice==0.5.6",
     "numpy==2.5.4",
     "vosk==0.3.45",
+    "cryptography==46.0.3",
     "pywin32==312; sys_platform == 'win32'",
 ]
 
@@ -27,5 +28,6 @@ py-modules = [
     "caul_calendar",
     "caul_commands",
     "caul_math",
+    "caul_notes",
     "caul_settings",
 ]
