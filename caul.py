@@ -58,6 +58,7 @@ def respond(
     listener=None,
     alert_manager=None,
     language=None,
+    trivia_fetcher=None,
 ):
     """Handle supported commands and return False when asked to exit."""
     speaker = speaker if speaker is not None else speak  # looked up at call time
@@ -77,6 +78,7 @@ def respond(
         calendar_aliases=CALENDAR_ALIASES,
         alert_manager=alert_manager or _active_alert_manager,
         language=language or getattr(speak, "_language", "en"),
+        trivia_fetcher=trivia_fetcher,
     )
 
 

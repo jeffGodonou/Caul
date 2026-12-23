@@ -5,6 +5,9 @@ import random
 import re
 import subprocess
 import webbrowser
+import json
+from html import unescape
+from urllib.request import urlopen
 from datetime import datetime
 from urllib.parse import quote, urlencode
 
@@ -43,6 +46,32 @@ TRIVIA_QUESTIONS = {
         ("Quel animal est surnommé le meilleur ami de l'homme ?", ["chien", "un chien", "le chien"]),
     ],
 }
+
+
+def _fetch_trivia_question(language="en", timeout=3):
+    """Fetch one trivia question from Open Trivia Database.
+
+    Returns (question, accepted_answers), or raises an exception for callers
+    that want to fall back to the local question bank.
+    """
+    url = "https://opentdb.com/api.php?amount=1&type=multiple"
+    with urlopen(url, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    if payload.get("response_code") != 0:
+        raise RuntimeError("Open Trivia Database returned no questions")
+
+    results = payload.get("results")
+    if not results:
+        raise RuntimeError("Open Trivia Database returned no questions")
+
+    question = unescape(results[0].get("question", "")).strip()
+    answer = unescape(results[0].get("correct_answer", "")).strip()
+    if not question or not answer:
+        raise RuntimeError("Open Trivia Database returned an incomplete question")
+
+    normalized_answer = answer.lower().rstrip(".!?")
+    return question, [normalized_answer]
 
 STRING = {
     "en": {
@@ -174,6 +203,7 @@ def respond(
     calendar_aliases=CALENDAR_ALIASES,
     alert_manager=None,
     language="en",
+    trivia_fetcher=None,
 ):
     """Handle supported commands and return False when asked to exit."""
     command = (command or "").strip()
@@ -378,7 +408,19 @@ def respond(
         })
     if normalized in trivia_phrases:
         questions = TRIVIA_QUESTIONS.get(language, TRIVIA_QUESTIONS["en"])
-        question, accepted_answers = random_choice(questions)
+        question_answer = None
+        fetcher = trivia_fetcher or (
+            _fetch_trivia_question if random_choice is random.choice else None
+        )
+        if fetcher is not None:
+            try:
+                question_answer = fetcher(language)
+            except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+                logger.warning("Could not fetch an online trivia question", exc_info=True)
+
+        if question_answer is None:
+            question_answer = random_choice(questions)
+        question, accepted_answers = question_answer
         speaker(question)
         if listener is None:
             return True
