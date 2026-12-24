@@ -694,6 +694,63 @@ class StarterCommandTests(unittest.TestCase):
             ],
         )
 
+    def test_trivia_fetches_an_online_question(self):
+        listener = Mock(return_value="The Python")
+        fetcher = Mock(
+            return_value=("Which snake is in the Monty Python name?", ["the python"])
+        )
+
+        self.assertTrue(
+            respond(
+                "trivia",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=Mock(),
+                trivia_fetcher=fetcher,
+            )
+        )
+
+        fetcher.assert_called_once_with("en")
+        listener.assert_called_once_with()
+        self.speaker.assert_any_call("Which snake is in the Monty Python name?")
+
+    def test_trivia_falls_back_when_the_network_is_unavailable(self):
+        listener = Mock(return_value="Mars")
+        random_choice = Mock(
+            return_value=("What planet is known as the Red Planet?", ["mars"])
+        )
+
+        self.assertTrue(
+            respond(
+                "trivia",
+                speaker=self.speaker,
+                listener=listener,
+                random_choice=random_choice,
+                trivia_fetcher=Mock(side_effect=OSError("offline")),
+            )
+        )
+
+        random_choice.assert_called_once()
+        self.speaker.assert_called_with("Correct! The answer is Mars.")
+
+    def test_fetch_trivia_question_decodes_html_entities(self):
+        import caul_commands
+
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = (
+            '{"response_code": 0, "results": [{'
+            '"question": "Which band released &quot;Abbey Road&quot;?", '
+            '"correct_answer": "The Beatles"}]}'
+        ).encode("utf-8")
+
+        with patch("caul_commands.urlopen", return_value=response):
+            question, answers = caul_commands._fetch_trivia_question()
+
+        self.assertEqual(question, 'Which band released "Abbey Road"?')
+        self.assertEqual(answers, ["the beatles"])
+
     def test_roll_dice_reports_single_result(self):
         random_choice = Mock(return_value=4)
         self.assertTrue(
