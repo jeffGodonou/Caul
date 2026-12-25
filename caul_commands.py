@@ -206,6 +206,8 @@ def respond(
     trivia_fetcher=None,
 ):
     """Handle supported commands and return False when asked to exit."""
+    # Normalize only for matching; preserve the original text for spoken queries
+    # and URLs so it does not lose capitalization or punctuation.
     command = (command or "").strip()
     normalized = command.lower()
 
@@ -235,6 +237,8 @@ def respond(
         speaker(_reply("ask_search_query", language))
         return True
 
+    # Note creation requires a separate spoken content prompt and an optional
+    # password confirmation before the encrypted file is written.
     if normalized in {"create a note", "create note", "make a note", "take a note"}:
         speaker(_reply("ask_note", language))
         note = listener()
@@ -321,7 +325,8 @@ def respond(
             language,
         )
 
-    # Calendar phrases overlap with ordinary wording, so recognize them first.
+    # Calendar phrases can overlap ordinary wording, so parse event details
+    # before generic calculation and app-opening fallbacks.
     event_request = calendar_request(command)
     if event_request is not None:
         return prepare_event(
@@ -329,6 +334,8 @@ def respond(
             language,
         )
 
+    # Strip supported language prefixes so the remaining text can be evaluated
+    # by the shared calculator.
     calculation = command
     calculation_prefixes = ("calculate ", "convert ", "what is ", "what's ")
     if language == "fr":
@@ -369,6 +376,7 @@ def respond(
         speaker(_reply("answer", language, answer=format_number(result)))
         return True
 
+    # Compare the spoken move against the random choice using winning pairs.
     if normalized.startswith("rock paper scissors"):
         move = normalized[len("rock paper scissors"):].strip()
         if not move:
@@ -409,6 +417,8 @@ def respond(
     if normalized in trivia_phrases:
         questions = TRIVIA_QUESTIONS.get(language, TRIVIA_QUESTIONS["en"])
         question_answer = None
+        # Prefer the online service when available, but retain a local bank
+        # so trivia remains usable while offline or when the service fails.
         fetcher = trivia_fetcher or (
             _fetch_trivia_question if random_choice is random.choice else None
         )
@@ -436,6 +446,7 @@ def respond(
         else:
             speaker(_reply("trivia_incorrect", language, answer=display_answer))
         return True
+    # Dice counts are parsed as words or digits in both supported languages.
     dice_count_words = {
         "en": {
             "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
@@ -488,6 +499,7 @@ def respond(
             total=sum(rolls),
         ))
         return True
+    # Search service prefixes are ordered longest and most specific first.
     search_prefixes = (
         ("search youtube for ", "youtube"),
         ("youtube search for ", "youtube"),
@@ -526,6 +538,7 @@ def respond(
             speaker(_reply("checking_weather", language, location=location))
             return True
 
+    # Spotify searches open a provider result page instead of controlling playback.
     if normalized.startswith("play "):
         song = command[len("play "):].strip()
         if not song:

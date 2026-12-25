@@ -97,6 +97,8 @@ _ORDINAL_WORDS = {
 
 
 def _spoken_number(text):
+    # Parse cardinal and ordinal words without accepting arbitrary or malformed
+    # phrases, especially for regional French number conventions.
     text = re.sub(r"\s+", " ", text.strip().lower())
     words = text.replace("-", " ").split()
     if not words:
@@ -166,6 +168,8 @@ def _spoken_number(text):
 
 
 def _calendar_date(text, now):
+    # Relative dates are anchored to the supplied clock, which also makes
+    # date parsing deterministic in tests.
     text = text.strip().lower()
     if text in {"today", "tomorrow"}:
         return now.date() + timedelta(days=int(text == "tomorrow"))
@@ -227,6 +231,8 @@ def _calendar_time(text):
 
 
 def _calendar_request(command):
+    # Extract optional title, date, and time segments once so the prompt
+    # workflow only needs to ask for values that were not supplied.
     match = re.match(
         r"^(?:set (?:up )?(?:a )?|schedule (?:a )?|create (?:an? )?)"
         r"(?P<kind>meeting|event)\b\s*",
@@ -261,6 +267,8 @@ def _calendar_request(command):
 
 
 def _event_url(service, title, start, end):
+    # Generate provider-native draft URLs; no event is saved until the user
+    # reviews and confirms it in the calendar site.
     if service == "google":
         return "https://calendar.google.com/calendar/render?" + urlencode({
             "action": "TEMPLATE",
@@ -280,6 +288,8 @@ def _prepare_calendar_event(request, speaker, listener, browser, now, language="
     title, date_text, start_text, end_text = request
 
     def ask(prompt, parse):
+        # Shared prompt loop keeps cancellation and validation behavior consistent
+        # across title, date, time, and calendar choices.
         while True:
             speaker(prompt)
             answer = listener()
