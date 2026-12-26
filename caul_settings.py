@@ -44,6 +44,8 @@ def load_settings(environ=None):
     environ = os.environ if environ is None else environ
 
     def positive_number(name, default, convert):
+        # Numeric settings must be usable at runtime, so reject zero,
+        # negative values, non-numbers, infinities, and NaN.
         value = environ.get(name)
         if value is None:
             return default
@@ -55,6 +57,7 @@ def load_settings(environ=None):
             raise ValueError(name + " must be a positive finite number.")
         return parsed
 
+    # An empty device value means the default system microphone.
     device_value = environ.get("CAUL_MICROPHONE_DEVICE", "").strip()
     try:
         microphone_device = int(device_value) if device_value else None
@@ -63,6 +66,7 @@ def load_settings(environ=None):
     if microphone_device is not None and microphone_device < 0:
         raise ValueError("CAUL_MICROPHONE_DEVICE must not be negative.")
 
+    # Convert readable names into Python's numeric logging constants.
     level_name = environ.get("CAUL_LOG_LEVEL", "WARNING").upper()
     log_level = logging.getLevelName(level_name)
     if not isinstance(log_level, int):
