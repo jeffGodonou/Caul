@@ -61,6 +61,8 @@ _WORD_OPERATORS = {
 
 
 def _ascii(text):
+    # Remove accents for consistent English/French expression matching while
+    # preserving the original characters outside this normalization path.
     return "".join(
         character
         for character in unicodedata.normalize("NFKD", text)
@@ -71,6 +73,8 @@ def _ascii(text):
 def _replace_spoken_numbers(expression):
     from caul_calendar import _spoken_number
 
+    # Tokenize words separately from whitespace and symbols so the longest
+    # recognized spoken number can be replaced before operator normalization.
     tokens = re.findall(r"[a-zA-ZÀ-ÿ]+|\s+|.", expression)
     result = []
     index = 0
@@ -126,6 +130,8 @@ def _replace_spoken_numbers(expression):
 
 
 def _convert_units(expression):
+    # Unit conversions run before general expression parsing so aliases and
+    # temperature formulas can be handled explicitly.
     text = _ascii(expression.lower()).replace("°", " ")
     text = re.sub(r"\bdegrees?\s+(celsius|fahrenheit)\b", r"\1", text)
     text = re.sub(r"\bdegres?\s+(celsius|fahrenheit)\b", r"\1", text)
@@ -155,6 +161,7 @@ def _convert_units(expression):
 
 
 def _normalize_expression(expression):
+    # Convert spoken English and French forms into Python expression syntax.
     expression = _ascii(expression.lower().strip())
     expression = re.sub(
         r"\b(?:racine carree de|square root(?: of)?)\s*([\d.]+)",
@@ -234,6 +241,8 @@ def calculate(expression):
         return converted
 
     expression = _normalize_expression(expression)
+    # Parse the expression, then evaluate only the explicitly allowed AST nodes;
+    # this prevents attribute access, arbitrary calls, and other code execution.
     tree = ast.parse(expression, mode="eval")
     operations = {
         ast.Add: operator.add,
