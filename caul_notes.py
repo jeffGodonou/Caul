@@ -70,6 +70,8 @@ def _default_notes_path():
 
 
 def _derive_key(password, salt):
+    # Derive a Fernet-compatible key with a fixed-cost password KDF; the
+    # per-note salt prevents identical passwords from producing identical keys.
     key_material = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
         length=32,
@@ -99,6 +101,8 @@ class NoteStore:
         if len(password) < PASSWORD_MIN_LENGTH:
             raise ValueError("The password must contain at least 8 characters.")
 
+        # Include a timestamp and random suffix so note names sort predictably
+        # without overwriting earlier notes created within the same second.
         created_at = datetime.now().astimezone().replace(microsecond=0)
         filename = "{}-{}.caulnote".format(
             created_at.strftime("%Y%m%dT%H%M%S"), uuid.uuid4().hex
@@ -117,6 +121,7 @@ class NoteStore:
         os.makedirs(self.path, exist_ok=True)
         temporary_path = None
         try:
+            # Write completely before atomically replacing the final note path.
             with tempfile.NamedTemporaryFile(
                 mode="w",
                 encoding="utf-8",
@@ -161,6 +166,7 @@ class NoteStore:
 
     def read(self, note, password):
         note_path = os.path.abspath(note.path)
+        # Restrict reading to a valid .caulnote file inside this store.
         if (
             os.path.dirname(note_path) != os.path.abspath(self.path)
             or _NOTE_FILENAME.fullmatch(os.path.basename(note_path)) is None
@@ -200,6 +206,7 @@ def ask_new_password(language="en"):
     strings = _strings(language)
     root = _create_root(tk, hidden=True)
     try:
+        # Repeat until a valid password is confirmed or the dialog is cancelled.
         while True:
             password = simpledialog.askstring(
                 strings["password_title"],
